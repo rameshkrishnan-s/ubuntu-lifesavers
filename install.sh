@@ -7,7 +7,10 @@ case "$(gnome-shell --version)" in
     "GNOME Shell 50"*) ;;
     *) echo 'This release supports GNOME Shell 50.' >&2; exit 1 ;;
 esac
-install -d "$dest"
+glib-compile-schemas --strict --dry-run extension/schemas
+install -d "$dest/schemas"
+install -m 644 extension/schemas/*.gschema.xml "$dest/schemas/"
+glib-compile-schemas --strict "$dest/schemas"
 install -m 644 extension/*.js extension/close.py extension/metadata.json extension/stylesheet.css "$dest/"
 echo "Installed $dest"
 

@@ -100,15 +100,17 @@ function panelRate(bytes) {
     return Number.isFinite(bytes) ? size(bytes, true) + '/s' : '—';
 }
 
-export function panelText({ram, load, swap, swapOff, rates}) {
-    const pct = value => percent(value).padStart(3, '\u2007');
+export function panelText({ram, load, swap, swapOff, rates}, options = {}) {
+    const compact = options.compact;
+    const pct = value => compact ? percent(value) : percent(value).padStart(3, '\u2007');
+    const speed = value => compact ? panelRate(value).replace(/\s/g, '') : panelRate(value);
     return [
-        'RAM ' + pct(ram?.fraction),
-        'CPU ' + pct(load),
-        'Swap ' + (swapOff ? 'Off' : pct(swap?.fraction)),
-        '↓' + panelRate(rates?.[0]),
-        '↑' + panelRate(rates?.[1]),
-    ].join('  ');
+        options.ram !== false && 'RAM ' + pct(ram?.fraction),
+        options.cpu !== false && 'CPU ' + pct(load),
+        options.swap !== false && 'Swap ' + (swapOff ? 'Off' : pct(swap?.fraction)),
+        options.download !== false && '↓' + speed(rates?.[0]),
+        options.upload !== false && '↑' + speed(rates?.[1]),
+    ].filter(Boolean).join(compact ? '\u2002' : '  ');
 }
 
 export function cpuSpeed(text) {

@@ -6,6 +6,7 @@ import Gtk from 'gi://Gtk?version=3.0';
 
 import {disks, panelText, percent, queryDisk, sample} from './metrics.js';
 import {appUsage, rankings, requestExit, sampleApps} from './apps.js';
+import {displayOptions, localSettings, watchPanel} from './settings.js';
 import {actions, cleanup, retention} from './storage.js';
 
 Gtk.init(null);
@@ -91,6 +92,10 @@ for (const [key, label] of cleanup) {
 menu.append(new Gtk.SeparatorMenuItem());
 for (const [name, action] of actions())
     item(name, action);
+item('Taskbar Settings…', () => {
+    const script = Gio.File.new_for_uri(import.meta.url).get_parent().get_child('session-prefs.js');
+    Gio.Subprocess.new(['/usr/bin/gjs', '-m', script.get_path()], Gio.SubprocessFlags.NONE);
+});
 menu.show_all();
 indicator.set_menu(menu);
 
@@ -98,10 +103,17 @@ function describe(title, usage, fallback = 'Unavailable') {
     return title + '    ' + (usage ? usage.detail + '    ' + percent(usage.fraction) : fallback);
 }
 
+const settings = localSettings();
 let stats, apps;
+
+function updatePanel() {
+    const text = panelText(stats, displayOptions(settings));
+    indicator.set_label(text, text);
+}
+
 function refresh() {
     stats = sample(stats);
-    indicator.set_label(panelText(stats), 'RAM 100%  CPU 100%  Swap 100%  ↓999 MiB/s  ↑999 MiB/s');
+    updatePanel();
     ram.label = describe('RAM', stats.ram);
     cpu.label = ['CPU', stats.frequency, percent(stats.load)].filter(Boolean).join('    ');
     swap.label = describe('Swap', stats.swap, stats.swapOff ? 'Off' : 'Unavailable');
@@ -130,9 +142,8 @@ function refreshDisks() {
     return GLib.SOURCE_CONTINUE;
 }
 
-refresh();
+watchPanel(settings, refresh, updatePanel);
 refreshDisks();
 indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE);
-GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, refresh);
 GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 10, refreshDisks);
 Gtk.main();

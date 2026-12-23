@@ -1,6 +1,19 @@
 # Ubuntu Lifesavers
 
-A GNOME Shell 50 extension for Ubuntu. The taskbar shows RAM, CPU and swap percentages alongside download (↓) and upload (↑) speeds. All five readings refresh every two seconds, even when the menu is closed. Click the indicator to see detailed readings, app rankings and Storage Sense.
+A GNOME Shell 50 extension for Ubuntu. The taskbar shows RAM, CPU and swap percentages alongside download (↓) and upload (↑) speeds. By default, readings refresh every two seconds, even when the menu is closed. Click the indicator to see detailed readings, app rankings and Storage Sense.
+
+## Customize the taskbar
+
+Click **Taskbar Settings…** in the menu or open **Extension Manager → Installed → Ubuntu Lifesavers → ⚙**. Changes save automatically. The preview uses example readings.
+
+- Adjust the text from 75% to 130% of the panel font. The default is 90% with compact spacing.
+- Show or hide each reading independently. Turn them all off for an icon-only button. The full menu stays available.
+- Choose a refresh interval from 1 to 10 seconds for resource readings and app rankings.
+- **Reset** restores the extension defaults and leaves Storage Sense choices alone.
+
+On first install the temporary indicator uses Ubuntu’s standard font. Its spacing, visible readings and refresh interval change immediately. Your selected font size and the Extension Manager gear become available when GNOME loads the extension at the next sign-in.
+
+![Ubuntu Lifesavers taskbar preferences](docs/preferences.png)
 
 ## What the menu shows
 
@@ -41,7 +54,16 @@ Run `./install.sh` again after updating the checkout and sign out and back in to
 
 ## Check or remove
 
-Run the measurement tests on Linux with `gjs -m tests/metrics.js` and `gjs -m tests/apps.js`. After signing in again, check the extension with `gnome-extensions info lifesavers@rameshkrishnan-s.github.io`.
+Run the tests from the checkout on Linux. The settings test uses in-memory preferences.
+
+```sh
+glib-compile-schemas --strict extension/schemas
+gjs -m tests/metrics.js
+gjs -m tests/apps.js
+gjs -m tests/settings.js
+```
+
+After signing in again, check the extension with `gnome-extensions info lifesavers@rameshkrishnan-s.github.io`.
 
 To remove the extension after it has loaded, run
 

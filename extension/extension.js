@@ -14,6 +14,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {disks, panelText, percent, queryDisk, sample} from './metrics.js';
 import {appUsage, rankings, requestExit, sampleApps, stillRunning} from './apps.js';
+import {displayOptions, watchPanel} from './settings.js';
 import {actions, cleanup, retention} from './storage.js';
 
 function section(menu, title) {
@@ -149,6 +150,7 @@ export default class Lifesavers extends Extension {
             });
         }
 
+        menu.addAction('Taskbar Settings…', () => this.openPreferences(), 'preferences-system-symbolic');
         Main.panel.addToStatusArea(this.uuid, this.button, 0, 'right');
         menu.connect('open-state-changed', (_, open) => {
             if (open) {
@@ -158,11 +160,8 @@ export default class Lifesavers extends Extension {
                 this.request?.cancel();
             }
         });
-        this.tick();
-        this.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
-            this.tick();
-            return GLib.SOURCE_CONTINUE;
-        });
+        this.settings = this.getSettings();
+        this.stopUpdates = watchPanel(this.settings, () => this.tick(), () => this.updatePanel());
     }
 
     confirmClose(app) {
@@ -185,12 +184,22 @@ export default class Lifesavers extends Extension {
             dialog.destroy();
     }
 
+    updatePanel() {
+        const scale = this.settings.get_int('text-size') / 100;
+        const style = 'font-size: ' + scale + 'em;';
+        if (this.label.style !== style)
+            this.label.style = style;
+        const text = panelText(this.stats, displayOptions(this.settings));
+        this.label.text = text;
+        this.label.visible = !!text;
+        this.button.accessible_name = text ? 'Ubuntu Lifesavers, ' +
+            text.replace('↓', 'download ').replace('↑', 'upload ') : 'Ubuntu Lifesavers';
+    }
+
     tick() {
         this.stats = sample(this.stats);
         this.apps = sampleApps(this.apps);
-        this.label.text = panelText(this.stats);
-        this.button.accessible_name = 'Ubuntu Lifesavers, ' +
-            this.label.text.replace('↓', 'download ').replace('↑', 'upload ');
+        this.updatePanel();
         if (this.button.menu.isOpen) {
             this.showStats();
             if (this.stats.now - this.diskTime >= 10e6)
@@ -220,7 +229,8 @@ export default class Lifesavers extends Extension {
     }
 
     disable() {
-        GLib.Source.remove(this.timer);
+        this.stopUpdates();
+        this.stopUpdates = this.settings = null;
         this.request?.cancel();
         this.dialog?.close();
         this.button.destroy();

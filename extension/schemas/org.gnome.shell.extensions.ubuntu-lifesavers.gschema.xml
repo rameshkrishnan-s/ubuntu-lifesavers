@@ -1,0 +1,38 @@
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ubuntu-lifesavers" path="/org/gnome/shell/extensions/ubuntu-lifesavers/">
+    <key name="text-size" type="i">
+      <range min="75" max="130"/>
+      <default>90</default>
+      <summary>Taskbar text size as a percentage of the system panel font</summary>
+    </key>
+    <key name="compact" type="b">
+      <default>true</default>
+      <summary>Reduce spacing between readings and units</summary>
+    </key>
+    <key name="refresh-seconds" type="i">
+      <range min="1" max="10"/>
+      <default>2</default>
+      <summary>Time between resource samples in seconds</summary>
+    </key>
+    <key name="show-ram" type="b">
+      <default>true</default>
+      <summary>Show memory usage</summary>
+    </key>
+    <key name="show-cpu" type="b">
+      <default>true</default>
+      <summary>Show processor usage</summary>
+    </key>
+    <key name="show-swap" type="b">
+      <default>true</default>
+      <summary>Show swap usage</summary>
+    </key>
+    <key name="show-download" type="b">
+      <default>true</default>
+      <summary>Show download speed</summary>
+    </key>
+    <key name="show-upload" type="b">
+      <default>true</default>
+      <summary>Show upload speed</summary>
+    </key>
+  </schema>
+</schemalist>
