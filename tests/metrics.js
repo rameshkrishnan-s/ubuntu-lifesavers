@@ -1,5 +1,5 @@
 import Gio from 'gi://Gio';
-import {cpuCounters, cpuUsage, disks, diskUsage, memory, network, percent,
+import {cpuCounters, cpuUsage, disks, diskUsage, memory, network, networkRates, panelText, percent,
     queryDisk, sample, size, speeds} from '../extension/metrics.js';
 import {retention} from '../extension/storage.js';
 
@@ -29,7 +29,15 @@ eq(cpuUsage(start, start), null);
 const net = (name, input, output) => name + ': ' + input + ' 0 0 0 0 0 0 0 ' + output + '\n';
 const a = network(net('eth0', 20, 60) + net('lo', 1, 1));
 const b = network(net('eth0', 2068, 30) + net('lo', 5, 8) + net('new', 800, 80));
-eq(speeds(a, b, 2), '↓ 1.0 KiB/s    ↑ 0 B/s');
+const rates = networkRates(a, b, 2);
+eq(speeds(rates), '↓ 1.0 KiB/s    ↑ 0 B/s');
+eq(speeds(networkRates(a, b, 0)), '—');
+const panel = values => panelText(values).replace(/\s+/g, ' ');
+eq(panel({...stats, load: 0.05, rates}), 'RAM 75% CPU 5% Swap Off ↓1.0 KiB/s ↑ 0 B/s');
+eq(panel({ram: {fraction: 1}, load: 1, swap: {fraction: 0.34}, rates: [12.3 * 1024, 2.5 * 1024 ** 2]}),
+    'RAM 100% CPU 100% Swap 34% ↓ 12 KiB/s ↑2.5 MiB/s');
+eq(panel({}), 'RAM — CPU — Swap — ↓— ↑—');
+eq(panel({load: 0, rates: [0, 0]}), 'RAM — CPU 0% Swap — ↓ 0 B/s ↑ 0 B/s');
 eq(retention({get_uint: () => 1}), 'Delete files older than 1 day');
 eq(retention({get_uint: () => 30}), 'Delete files older than 30 days');
 

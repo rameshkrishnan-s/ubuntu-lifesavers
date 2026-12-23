@@ -19,14 +19,16 @@ function ratio(n, total) {
     return Math.min(1, Math.max(0, n / total));
 }
 
-export function size(bytes) {
+export function size(bytes, compact = false) {
     const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
     let i = 0;
     while (bytes >= 1024 && i < units.length - 1) {
         bytes /= 1024;
         i++;
     }
-    return bytes.toFixed(i && bytes < 100 ? 1 : 0) + ' ' + units[i];
+    const decimals = i && bytes < (compact ? 9.95 : 100) ? 1 : 0;
+    const value = bytes.toFixed(decimals);
+    return (compact ? value.padStart(3, '\u2007') : value) + ' ' + units[i];
 }
 
 export function memory(text) {
@@ -75,9 +77,9 @@ export function network(text) {
     return interfaces;
 }
 
-export function speeds(before, after, seconds) {
+export function networkRates(before, after, seconds) {
     if (seconds <= 0)
-        return '—';
+        return null;
     const rates = [0, 0];
     for (const [name, counters] of after) {
         const old = before.get(name);
@@ -86,7 +88,27 @@ export function speeds(before, after, seconds) {
                 rates[i] += Math.max(0, counters[i] - old[i]) / seconds;
         }
     }
-    return '↓ ' + size(rates[0]) + '/s    ↑ ' + size(rates[1]) + '/s';
+    return rates;
+}
+
+export function speeds(rates) {
+    return rates ? '↓ ' + size(rates[0]) + '/s    ↑ ' + size(rates[1]) + '/s' : '—';
+}
+
+// Reserve space for digits so nearby panel icons move less between samples.
+function panelRate(bytes) {
+    return Number.isFinite(bytes) ? size(bytes, true) + '/s' : '—';
+}
+
+export function panelText({ram, load, swap, swapOff, rates}) {
+    const pct = value => percent(value).padStart(3, '\u2007');
+    return [
+        'RAM ' + pct(ram?.fraction),
+        'CPU ' + pct(load),
+        'Swap ' + (swapOff ? 'Off' : pct(swap?.fraction)),
+        '↓' + panelRate(rates?.[0]),
+        '↑' + panelRate(rates?.[1]),
+    ].join('  ');
 }
 
 export function cpuSpeed(text) {
@@ -101,12 +123,13 @@ export function sample(previous) {
     const now = GLib.get_monotonic_time();
     const cpu = cpuCounters(read('/proc/stat'));
     const net = network(read('/proc/net/dev'));
+    const rates = previous ? networkRates(previous.net, net, (now - previous.now) / 1e6) : null;
     return {
-        now, cpu, net,
+        now, cpu, net, rates,
         frequency: cpuSpeed(read('/proc/cpuinfo')),
         ...memory(read('/proc/meminfo')),
         load: previous ? cpuUsage(previous.cpu, cpu) : null,
-        traffic: previous ? speeds(previous.net, net, (now - previous.now) / 1e6) : '—',
+        traffic: speeds(rates),
     };
 }
 

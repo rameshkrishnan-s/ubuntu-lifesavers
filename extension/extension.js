@@ -12,7 +12,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {disks, percent, queryDisk, sample} from './metrics.js';
+import {disks, panelText, percent, queryDisk, sample} from './metrics.js';
 import {appUsage, rankings, requestExit, sampleApps, stillRunning} from './apps.js';
 import {actions, cleanup, retention} from './storage.js';
 
@@ -104,7 +104,7 @@ export default class Lifesavers extends Extension {
         panel.add_child(new St.Icon({
             icon_name: 'utilities-system-monitor-symbolic', style_class: 'system-status-icon',
         }));
-        this.label = new St.Label({y_align: Clutter.ActorAlign.CENTER});
+        this.label = new St.Label({style_class: 'lifesavers-value', y_align: Clutter.ActorAlign.CENTER});
         panel.add_child(this.label);
         this.button.add_child(panel);
 
@@ -188,7 +188,9 @@ export default class Lifesavers extends Extension {
     tick() {
         this.stats = sample(this.stats);
         this.apps = sampleApps(this.apps);
-        this.label.text = 'RAM ' + percent(this.stats.ram?.fraction);
+        this.label.text = panelText(this.stats);
+        this.button.accessible_name = 'Ubuntu Lifesavers, ' +
+            this.label.text.replace('↓', 'download ').replace('↑', 'upload ');
         if (this.button.menu.isOpen) {
             this.showStats();
             if (this.stats.now - this.diskTime >= 10e6)

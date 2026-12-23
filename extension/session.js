@@ -4,7 +4,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=3.0';
 
-import {disks, percent, queryDisk, sample} from './metrics.js';
+import {disks, panelText, percent, queryDisk, sample} from './metrics.js';
 import {appUsage, rankings, requestExit, sampleApps} from './apps.js';
 import {actions, cleanup, retention} from './storage.js';
 
@@ -101,7 +101,7 @@ function describe(title, usage, fallback = 'Unavailable') {
 let stats, apps;
 function refresh() {
     stats = sample(stats);
-    indicator.set_label('RAM ' + percent(stats.ram?.fraction), 'RAM 100%');
+    indicator.set_label(panelText(stats), 'RAM 100%  CPU 100%  Swap 100%  ↓999 MiB/s  ↑999 MiB/s');
     ram.label = describe('RAM', stats.ram);
     cpu.label = ['CPU', stats.frequency, percent(stats.load)].filter(Boolean).join('    ');
     swap.label = describe('Swap', stats.swap, stats.swapOff ? 'Off' : 'Unavailable');

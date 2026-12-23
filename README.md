@@ -1,10 +1,10 @@
 # Ubuntu Lifesavers
 
-A GNOME Shell 50 extension for Ubuntu. Click the **RAM %** indicator on the right of the panel to see system resources and manage Storage Sense. With Dash to Panel, it follows the panel to the taskbar.
+A GNOME Shell 50 extension for Ubuntu. The taskbar shows RAM, CPU and swap percentages alongside download (↓) and upload (↑) speeds. All five readings refresh every two seconds, even when the menu is closed. Click the indicator to see detailed readings, app rankings and Storage Sense.
 
 ## What the menu shows
 
-- RAM and swap usage in GiB, CPU load and average clock speed when available, and download and upload speeds. Readings refresh every two seconds.
+- RAM and swap usage in GiB, CPU load and average clock speed when available, and download and upload speeds.
 - **Top 5 by RAM** and **Top 5 by CPU** with a **Close…** action on each row.
 - Space available and percentage used on the root filesystem and any separate `/home` and `/data` mounts present when the extension starts. Usage bars turn amber at 90%.
 - Shortcuts to Resources or System Monitor, Disk Usage Analyzer when installed, and Trash.

@@ -3,6 +3,6 @@
   "name": "Ubuntu Lifesavers",
   "description": "Monitor RAM, CPU, swap, network and disk usage, close top apps and manage Storage Sense from the panel.",
   "shell-version": ["50"],
-  "version": 2,
+  "version": 3,
   "url": "https://github.com/rameshkrishnan-s/ubuntu-lifesavers"
 }
