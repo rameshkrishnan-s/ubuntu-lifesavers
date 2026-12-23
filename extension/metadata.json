@@ -1,0 +1,8 @@
+{
+  "uuid": "lifesavers@rameshkrishnan-s.github.io",
+  "name": "Ubuntu Lifesavers",
+  "description": "Live RAM, CPU, swap, network and disk usage in the panel, with Storage Sense controls for GNOME cleanup.",
+  "shell-version": ["50"],
+  "version": 1,
+  "url": "https://github.com/rameshkrishnan-s/ubuntu-lifesavers"
+}
