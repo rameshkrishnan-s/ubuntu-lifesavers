@@ -1,20 +1,16 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
-import * as Dialog from 'resource:///org/gnome/shell/ui/dialog.js';
-import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {disks, panelText, percent, queryDisk, sample} from './metrics.js';
-import {appUsage, rankings, requestExit, sampleApps, stillRunning} from './apps.js';
-import {displayOptions, watchPanel} from './settings.js';
+import {displayOptions, readings, watchPanel} from './settings.js';
 import {actions, cleanup, retention} from './storage.js';
 
 function section(menu, title) {
@@ -54,57 +50,14 @@ function meter(box, name) {
     };
 }
 
-function topMenu(menu, title, confirm) {
-    const section = new PopupMenu.PopupSubMenuMenuItem(title);
-    menu.addMenuItem(section);
-    return Array.from({length: 5}, () => {
-        const entry = new PopupMenu.PopupMenuItem('');
-        entry.label.x_expand = true;
-        const value = new St.Label({style_class: 'lifesavers-value'});
-        const close = new St.Label({text: 'Close…', style_class: 'lifesavers-close'});
-        entry.add_child(value);
-        entry.add_child(close);
-        section.menu.addMenuItem(entry);
-        entry.connect('activate', () => {
-            if (entry.app)
-                confirm(entry.app);
-        });
-        return (app, key, placeholder) => {
-            entry.app = app;
-            entry.visible = !!app || !!placeholder;
-            entry.setSensitive(!!app);
-            entry.label.text = app?.name ?? placeholder ?? '';
-            value.text = app ? appUsage(app, key) : '';
-            close.visible = !!app;
-            entry.accessible_name = app ? 'Close ' + app.name + ', ' + value.text : entry.label.text;
-        };
-    });
-}
-
-function closeApp(app) {
-    const failed = message => Main.notifyError('Could not close ' + app.name, message);
-    if (!app.targets.every(stillRunning)) {
-        failed('The selected app has changed. Open the menu again.');
-        return;
-    }
-    const running = Shell.AppSystem.get_default().get_running();
-    const windows = running.filter(candidate => candidate.get_windows().some(
-        window => app.targets.some(target => target.pid === window.get_pid())));
-    if (windows.length) {
-        for (const candidate of windows)
-            candidate.request_quit();
-    } else {
-        requestExit(app, failed);
-    }
-}
-
 export default class Lifesavers extends Extension {
     enable() {
         this.button = new PanelMenu.Button(0.5, 'Ubuntu Lifesavers');
         const panel = new St.BoxLayout({style_class: 'panel-status-menu-box'});
-        panel.add_child(new St.Icon({
+        this.icon = new St.Icon({
             icon_name: 'utilities-system-monitor-symbolic', style_class: 'system-status-icon',
-        }));
+        });
+        panel.add_child(this.icon);
         this.label = new St.Label({style_class: 'lifesavers-value', y_align: Clutter.ActorAlign.CENTER});
         panel.add_child(this.label);
         this.button.add_child(panel);
@@ -116,14 +69,22 @@ export default class Lifesavers extends Extension {
         this.swap = meter(resources, 'Swap');
         this.network = row(resources, 'Network');
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this.lists = new Map();
-        for (const [key, title] of rankings)
-            this.lists.set(key, topMenu(menu, title, app => this.confirmClose(app)));
+        this.settings = this.getSettings();
+        const visibility = new PopupMenu.PopupSubMenuMenuItem('Show on taskbar');
+        menu.addMenuItem(visibility);
+        for (const [key, label] of readings) {
+            const setting = 'show-' + key;
+            const toggle = new PopupMenu.PopupSwitchMenuItem(label, this.settings.get_boolean(setting));
+            this.settings.bind(setting, toggle, 'state', Gio.SettingsBindFlags.NO_SENSITIVITY);
+            toggle.setSensitive(this.settings.is_writable(setting));
+            visibility.menu.addMenuItem(toggle);
+        }
+        menu.addAction('Taskbar Settings…', () => this.openPreferences(), 'preferences-system-symbolic');
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const storage = section(menu, 'Storage Sense');
         this.drives = new Map();
         for (const [path, name] of disks())
-            this.drives.set(path, meter(storage, name + '  ' + path));
+            this.drives.set(path, meter(storage, name));
 
         const settings = new Gio.Settings({schema_id: 'org.gnome.desktop.privacy'});
         const options = new PopupMenu.PopupSubMenuMenuItem('Automatic cleanup');
@@ -150,7 +111,6 @@ export default class Lifesavers extends Extension {
             });
         }
 
-        menu.addAction('Taskbar Settings…', () => this.openPreferences(), 'preferences-system-symbolic');
         Main.panel.addToStatusArea(this.uuid, this.button, 0, 'right');
         menu.connect('open-state-changed', (_, open) => {
             if (open) {
@@ -160,28 +120,7 @@ export default class Lifesavers extends Extension {
                 this.request?.cancel();
             }
         });
-        this.settings = this.getSettings();
         this.stopUpdates = watchPanel(this.settings, () => this.tick(), () => this.updatePanel());
-    }
-
-    confirmClose(app) {
-        this.button.menu.close();
-        const dialog = new ModalDialog.ModalDialog();
-        this.dialog = dialog;
-        dialog.connect('destroy', () => { this.dialog = null; });
-        dialog.contentLayout.add_child(new Dialog.MessageDialogContent({
-            title: 'Close ' + app.name + '?',
-            description: 'This can close all its windows and background tasks. Save your work first.',
-        }));
-        dialog.setButtons([
-            {label: 'Cancel', default: true, key: Clutter.KEY_Escape, action: () => dialog.close()},
-            {label: 'Close app', action: () => {
-                dialog.close();
-                closeApp(app);
-            }},
-        ]);
-        if (!dialog.open())
-            dialog.destroy();
     }
 
     updatePanel() {
@@ -192,13 +131,13 @@ export default class Lifesavers extends Extension {
         const text = panelText(this.stats, displayOptions(this.settings));
         this.label.text = text;
         this.label.visible = !!text;
+        this.icon.visible = !text;
         this.button.accessible_name = text ? 'Ubuntu Lifesavers, ' +
             text.replace('↓', 'download ').replace('↑', 'upload ') : 'Ubuntu Lifesavers';
     }
 
     tick() {
         this.stats = sample(this.stats);
-        this.apps = sampleApps(this.apps);
         this.updatePanel();
         if (this.button.menu.isOpen) {
             this.showStats();
@@ -213,11 +152,6 @@ export default class Lifesavers extends Extension {
         this.cpu(load === null ? null : {fraction: load, detail: this.stats.frequency}, 'Measuring…');
         this.swap(swap, swapOff ? 'Off' : 'Unavailable');
         this.network.text = traffic;
-        for (const [key, entries] of this.lists) {
-            const list = this.apps[key];
-            const hint = key === 'cpu' && this.apps.ram.length ? 'Measuring…' : 'No apps available';
-            entries.forEach((update, i) => update(list[i], key, !list.length && !i ? hint : null));
-        }
     }
 
     updateDisks() {
@@ -232,9 +166,8 @@ export default class Lifesavers extends Extension {
         this.stopUpdates();
         this.stopUpdates = this.settings = null;
         this.request?.cancel();
-        this.dialog?.close();
         this.button.destroy();
-        this.lists = this.apps = null;
+        this.icon = null;
         this.button = this.label = this.stats = this.request = null;
         this.ram = this.cpu = this.swap = this.network = this.drives = null;
     }

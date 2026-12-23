@@ -11,7 +11,7 @@ const example = {
     rates: [1.5 * 1024 ** 2, 86 * 1024],
 };
 
-export function fillWindow(window, settings, temporary = false) {
+export function fillWindow(window, settings) {
     window.set_default_size(560, 790);
     window.search_enabled = false;
     const page = new Adw.PreferencesPage({title: 'Taskbar'});
@@ -34,7 +34,8 @@ export function fillWindow(window, settings, temporary = false) {
     card.add_css_class('card');
     card.append(strip);
     preview.add(card);
-    strip.append(new Gtk.Image({icon_name: 'utilities-system-monitor-symbolic'}));
+    const icon = new Gtk.Image({icon_name: 'utilities-system-monitor-symbolic'});
+    strip.append(icon);
     const label = new Gtk.Label({wrap: true, justify: Gtk.Justification.CENTER});
     strip.append(label);
     const updatePreview = () => {
@@ -43,6 +44,7 @@ export function fillWindow(window, settings, temporary = false) {
         label.attributes = attrs;
         label.label = panelText(example, displayOptions(settings));
         label.visible = !!label.label;
+        icon.visible = !label.visible;
     };
     const handler = settings.connect('changed', updatePreview);
     window.connect('close-request', () => {
@@ -67,10 +69,9 @@ export function fillWindow(window, settings, temporary = false) {
 
     const appearance = new Adw.PreferencesGroup({title: 'Appearance and updates'});
     page.add(appearance);
-    number(appearance, 'text-size', 'Text size (%)', 75, 130, 5,
-        temporary ? 'The preview changes now. The taskbar font changes at your next sign-in.'
-            : '100% matches the system panel font.');
-    toggle(appearance, 'compact', 'Compact spacing', 'Keep the readings closer together.');
+    number(appearance, 'text-size', 'Text size (%)', 65, 130, 5,
+        'Adjust the taskbar text without changing the menu.');
+    toggle(appearance, 'compact', 'Compact spacing', 'Use shorter speed units and smaller gaps.');
     number(appearance, 'refresh-seconds', 'Refresh interval (seconds)', 1, 10, 1);
 
     const visible = new Adw.PreferencesGroup({

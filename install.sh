@@ -11,7 +11,9 @@ glib-compile-schemas --strict --dry-run extension/schemas
 install -d "$dest/schemas"
 install -m 644 extension/schemas/*.gschema.xml "$dest/schemas/"
 glib-compile-schemas --strict "$dest/schemas"
-install -m 644 extension/*.js extension/close.py extension/metadata.json extension/stylesheet.css "$dest/"
+install -m 644 extension/*.js extension/metadata.json extension/stylesheet.css "$dest/"
+# Retire only the two app-ranking helpers shipped with previous releases.
+rm -f -- "$dest/apps.js" "$dest/close.py"
 echo "Installed $dest"
 
 # Shell only discovers new local extensions at startup. Preserve the rest

@@ -18,9 +18,18 @@ function eq(actual, expected) {
 }
 
 const defaults = render();
-eq(settings.get_int('text-size'), 90);
+eq(settings.get_int('text-size'), 80);
 eq(settings.get_int('refresh-seconds'), 2);
-eq(defaults, 'RAM 53% CPU 7% Swap 1% ↓1.5MiB/s ↑84KiB/s');
+eq(defaults, 'RAM 53% CPU 7% Swap 1% ↓1.5M/s ↑84K/s');
+for (const [key, token] of Object.entries({
+    ram: 'RAM', cpu: 'CPU', swap: 'Swap', download: '↓', upload: '↑',
+})) {
+    settings.set_boolean('show-' + key, false);
+    eq(render().includes(token), false);
+    eq(render().split(' ').length, 4);
+    settings.reset('show-' + key);
+    eq(render(), defaults);
+}
 let refreshes = 0;
 let redraws = 0;
 const stop = watchPanel(settings, () => refreshes++, () => redraws++);

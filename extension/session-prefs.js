@@ -8,7 +8,7 @@ app.connect('activate', () => {
     let window = app.active_window;
     if (!window) {
         window = new Adw.PreferencesWindow({application: app, title: 'Ubuntu Lifesavers'});
-        fillWindow(window, localSettings(), true);
+        fillWindow(window, localSettings());
     }
     window.present();
 });

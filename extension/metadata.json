@@ -1,9 +1,9 @@
 {
   "uuid": "lifesavers@rameshkrishnan-s.github.io",
   "name": "Ubuntu Lifesavers",
-  "description": "Monitor RAM, CPU, swap, network and disk usage, close top apps and manage Storage Sense from the panel.",
+  "description": "Monitor RAM, CPU, swap, network and disk usage and manage Storage Sense from the panel.",
   "shell-version": ["50"],
-  "version": 4,
+  "version": 5,
   "settings-schema": "org.gnome.shell.extensions.ubuntu-lifesavers",
   "url": "https://github.com/rameshkrishnan-s/ubuntu-lifesavers"
 }

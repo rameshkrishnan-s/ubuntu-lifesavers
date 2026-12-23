@@ -1,8 +1,8 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.ubuntu-lifesavers" path="/org/gnome/shell/extensions/ubuntu-lifesavers/">
     <key name="text-size" type="i">
-      <range min="75" max="130"/>
-      <default>90</default>
+      <range min="65" max="130"/>
+      <default>80</default>
       <summary>Taskbar text size as a percentage of the system panel font</summary>
     </key>
     <key name="compact" type="b">

@@ -1,5 +1,5 @@
 import Gio from 'gi://Gio';
-import {cpuCounters, cpuUsage, disks, diskUsage, memory, network, networkRates, panelText, percent,
+import {cpuCounters, cpuSpeed, cpuUsage, disks, diskUsage, memory, network, networkRates, panelText, percent,
     queryDisk, sample, size, speeds} from '../extension/metrics.js';
 import {retention} from '../extension/storage.js';
 
@@ -21,6 +21,9 @@ eq(percent(null), '—');
 eq(size(1024), '1.0 KiB');
 eq(diskUsage(90, 10).fraction, 0.9);
 eq(diskUsage(0, 0), null);
+eq(cpuSpeed('cpu MHz : 1000.00\ncpu MHz : 3000.00\n'), '2.00 GHz avg');
+eq(cpuSpeed('missing'), '');
+
 const start = cpuCounters('cpu 10 0 0 30 0 0 0 0 5 0');
 const end = cpuCounters('cpu 30 0 0 40 10 0 0 0 20 0');
 eq(cpuUsage(start, end), 0.5);
