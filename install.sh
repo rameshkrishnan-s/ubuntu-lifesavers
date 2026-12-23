@@ -8,7 +8,7 @@ case "$(gnome-shell --version)" in
     *) echo 'This release supports GNOME Shell 50.' >&2; exit 1 ;;
 esac
 install -d "$dest"
-install -m 644 extension/*.js extension/metadata.json extension/stylesheet.css "$dest/"
+install -m 644 extension/*.js extension/close.py extension/metadata.json extension/stylesheet.css "$dest/"
 echo "Installed $dest"
 
 # Shell only discovers new local extensions at startup. Preserve the rest

@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=3.0';
 
 import {disks, percent, queryDisk, sample} from './metrics.js';
+import {appUsage, rankings, requestExit, sampleApps} from './apps.js';
 import {actions, cleanup, retention} from './storage.js';
 
 Gtk.init(null);
@@ -26,6 +27,50 @@ const ram = item('RAM');
 const cpu = item('CPU');
 const swap = item('Swap');
 const network = item('Network');
+menu.append(new Gtk.SeparatorMenuItem());
+
+function confirmClose(app) {
+    const dialog = new Gtk.MessageDialog({
+        text: 'Close ' + app.name + '?',
+        secondary_text: 'This asks the app to exit, including background tasks. Unsaved work may be lost.',
+        message_type: Gtk.MessageType.WARNING,
+        modal: true,
+    });
+    dialog.add_button('Cancel', Gtk.ResponseType.CANCEL);
+    dialog.add_button('Close app', Gtk.ResponseType.ACCEPT);
+    dialog.set_default_response(Gtk.ResponseType.CANCEL);
+    dialog.connect('response', (_, response) => {
+        dialog.destroy();
+        if (response === Gtk.ResponseType.ACCEPT)
+            requestExit(app, message => {
+                const error = new Gtk.MessageDialog({
+                    text: message, buttons: Gtk.ButtonsType.CLOSE,
+                    message_type: Gtk.MessageType.ERROR,
+                });
+                error.connect('response', () => error.destroy());
+                error.present();
+            });
+    });
+    dialog.present();
+}
+
+const lists = new Map();
+for (const [key, title] of rankings) {
+    const parent = new Gtk.MenuItem({label: title});
+    const sub = new Gtk.Menu();
+    parent.set_submenu(sub);
+    menu.append(parent);
+    const entries = Array.from({length: 5}, () => {
+        const entry = new Gtk.MenuItem({label: 'Measuring…', sensitive: false});
+        entry.connect('activate', () => {
+            if (entry.app)
+                confirmClose(entry.app);
+        });
+        sub.append(entry);
+        return entry;
+    });
+    lists.set(key, entries);
+}
 menu.append(new Gtk.SeparatorMenuItem());
 item('Storage Sense');
 const drives = new Map();
@@ -53,14 +98,26 @@ function describe(title, usage, fallback = 'Unavailable') {
     return title + '    ' + (usage ? usage.detail + '    ' + percent(usage.fraction) : fallback);
 }
 
-let stats;
+let stats, apps;
 function refresh() {
     stats = sample(stats);
     indicator.set_label('RAM ' + percent(stats.ram?.fraction), 'RAM 100%');
     ram.label = describe('RAM', stats.ram);
-    cpu.label = 'CPU    ' + percent(stats.load);
+    cpu.label = ['CPU', stats.frequency, percent(stats.load)].filter(Boolean).join('    ');
     swap.label = describe('Swap', stats.swap, stats.swapOff ? 'Off' : 'Unavailable');
     network.label = 'Network    ' + stats.traffic;
+    apps = sampleApps(apps);
+    for (const [key, entries] of lists) {
+        const list = apps[key];
+        entries.forEach((entry, i) => {
+            const app = list[i];
+            entry.app = app;
+            entry.visible = !!app || (!list.length && i === 0);
+            entry.sensitive = !!app;
+            const hint = key === 'cpu' && apps.ram.length ? 'Measuring…' : 'No apps available';
+            entry.label = app ? [app.name, appUsage(app, key), 'Close…'].join('    ') : hint;
+        });
+    }
     return GLib.SOURCE_CONTINUE;
 }
 

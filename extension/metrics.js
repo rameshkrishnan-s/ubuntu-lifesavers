@@ -3,7 +3,7 @@ import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 
 const decoder = new TextDecoder();
-function read(path) {
+export function read(path) {
     try {
         return decoder.decode(GLib.file_get_contents(path)[1]);
     } catch {
@@ -89,12 +89,21 @@ export function speeds(before, after, seconds) {
     return '↓ ' + size(rates[0]) + '/s    ↑ ' + size(rates[1]) + '/s';
 }
 
+export function cpuSpeed(text) {
+    const speeds = Array.from(text.matchAll(/^cpu MHz\s*:\s*([\d.]+)/gm), m => Number(m[1]));
+    if (!speeds.length)
+        return '';
+    const mean = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+    return (mean / 1000).toFixed(2) + ' GHz avg';
+}
+
 export function sample(previous) {
     const now = GLib.get_monotonic_time();
     const cpu = cpuCounters(read('/proc/stat'));
     const net = network(read('/proc/net/dev'));
     return {
         now, cpu, net,
+        frequency: cpuSpeed(read('/proc/cpuinfo')),
         ...memory(read('/proc/meminfo')),
         load: previous ? cpuUsage(previous.cpu, cpu) : null,
         traffic: previous ? speeds(previous.net, net, (now - previous.now) / 1e6) : '—',
